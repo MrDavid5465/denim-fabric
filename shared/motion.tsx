@@ -21,7 +21,7 @@ import {
   motionTokens,
 } from '@fluentui/react-motion';
 import { useReducedMotion } from '../../denim';
-import { perfMotionProps } from './perf';
+import { perfAnimStart, perfMotionProps } from './perf';
 
 /** Skips every Fluent motion below it while motion is reduced. */
 export const ShellMotionProvider: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
@@ -67,6 +67,22 @@ export const DrillIn: React.FC<DrillInProps> = ({ from, animateMount = true, rep
     </MotionBehaviourProvider>
   );
 };
+
+/**
+ * <DrillIn>'s motion on an element that is already there, for content that
+ * must not be remounted or wrapped to play it. Unlike a motion component's,
+ * it leaves nothing on the element once finished. Call it from a layout
+ * effect, not while motion is reduced; returns what cancels it.
+ */
+export function drillIn(element: HTMLElement | null, from: 'left' | 'right'): (() => void) | undefined {
+  if (typeof element?.animate !== 'function') return undefined;
+  perfAnimStart(`drill-in-${from}`, { untilIdle: true });
+  const motion = element.animate(
+    [{ opacity: 0, transform: `translateX(${from === 'left' ? -32 : 32}px)` }, { opacity: 1, transform: 'none' }],
+    { duration: motionTokens.durationNormal, easing: motionTokens.curveDecelerateMid },
+  );
+  return () => motion.cancel();
+}
 
 /** FLIP for a highlight: from the old rect's offset and scale to its new place. */
 const IndicatorMove = createMotionComponent<{ dx: number; dy: number; sx: number; sy: number }>(

@@ -726,7 +726,7 @@ a read-only GraphQL mock shaped like the typiql-rs backend in denim's README:
 | `shared/layout.ts` | `ShellLayoutContext`, `useLayout`, `useShellLayout`, `useBreakpoint`, `useGoUp`, `useSimpleShellLayout`, breakpoints |
 | `shared/FullBleed.tsx` | `FullBleed` |
 | `MasterDetail/` | `MasterDetail`, `AdminMasterDetail` (ReactiveAdmin), `useDetailRoute` |
-| `shared/` (the rest) | `SettingsDialog`, `Splash`, `theme.tsx` (`applyTheme`, `useFluentTheme`, `FluentThemeRoot`, favicon), `ConfirmDialog` (re-export), `Logo`, icon registration, `motion.tsx` (`ShellMotionProvider`, `SlidingIndicator`, `DrillIn`), `perf.tsx` (the `debugPerf` timings) |
+| `shared/` (the rest) | `SettingsDialog`, `Splash`, `theme.tsx` (`applyTheme`, `useFluentTheme`, `FluentThemeRoot`, favicon), `ConfirmDialog` (re-export), `Logo`, icon registration, `motion.tsx` (`ShellMotionProvider`, `SlidingIndicator`, `DrillIn`, `drillIn`), `perf.tsx` (the `debugPerf` timings) |
 | `themes/` | `THEMES`, `buildTheme`, `PALETTES` (Fluent palettes for the core's theme keys) |
 | `Photo/` | re-export of typical-admin-fabric's `Photo` |
 | `lib/` | the convenience barrel (Fluent, react-router, Apollo hooks, date-fns, typical-admin-fabric `Form`/`List`/cards, `ButtonDropdown`, `withConditionalRender`), `getStyle()` and its builder |

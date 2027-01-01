@@ -12,7 +12,8 @@ import { useNavigate } from 'react-router-dom';
 import { FullBleed } from '../shared/FullBleed';
 import { useLayout, useShellLayout } from '../shared/layout';
 import type { IBackTarget } from '../shared/layout';
-import { DrillIn } from '../shared/motion';
+import { drillIn } from '../shared/motion';
+import { useReducedMotion } from '../../denim';
 
 export interface MasterDetailProps {
   /** The list (master) pane's content. */
@@ -134,16 +135,20 @@ export const MasterDetail: React.FC<MasterDetailProps> = ({
 
   // Phone drill-in: the detail slides in from the right when it opens (not
   // when the page opens on it), the list from the left on the way back.
+  const listRef = React.useRef<HTMLElement>(null);
+  const detailRef = React.useRef<HTMLElement>(null);
+  const reduced = useReducedMotion();
   const mounted = React.useRef(false);
-  React.useEffect(() => {
-    mounted.current = true;
-  }, []);
-  const [seenSelected, setSeenSelected] = React.useState(selected);
-  const [returns, setReturns] = React.useState(0);
-  if (seenSelected !== selected) {
-    setSeenSelected(selected);
-    if (!selected) setReturns(n => n + 1);
-  }
+  React.useLayoutEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
+    if (!narrow || reduced) return;
+    return selected ? drillIn(detailRef.current, 'right') : drillIn(listRef.current, 'left');
+    // Only when a detail opens or closes, not when the layout changes around it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected]);
 
   const header = (title || listActions) && (
     <div className={s.listHeader}>
@@ -152,58 +157,54 @@ export const MasterDetail: React.FC<MasterDetailProps> = ({
     </div>
   );
 
-  if (narrow) {
-    return (
-      <FullBleed>
-        <div
-          className={s.narrowPane}
-          ref={paneRef}
-          onScroll={selected ? undefined : e => (listScroll.current = e.currentTarget.scrollTop)}
-        >
-          {selected && (
-            <DrillIn from="right" animateMount={mounted.current}>
-              <div>
-                {!barBack && (
-                  <button type="button" className={s.backBar} onClick={() => (shell ? shell.goUp(backTo) : navigate(backTo))}>
-                    <FontIcon iconName="ChevronLeft" aria-hidden />
-                    {backLabel}
-                  </button>
-                )}
-                {detail}
-              </div>
-            </DrillIn>
-          )}
-          <DrillIn from="left" animateMount={false} replayKey={returns}>
-            <div hidden={selected}>
-              {/* A bar's back bar above already shows the app's name; keep
-                  only the list's own actions. */}
-              {barBack ? listActions && <div className={s.listHeader}>{listActions}</div> : header}
-              {list}
-            </div>
-          </DrillIn>
-        </div>
-      </FullBleed>
-    );
-  }
-
   const width = layout === 'medium' ? Math.round(listWidth * 0.85) : listWidth;
+  // One tree for every layout, with the list and the detail always in the
+  // same place in it: resizing the window never remounts an open detail,
+  // which would lose whatever is being filled in.
   return (
     <FullBleed>
-      <div className={s.root}>
-        <section className={s.list} style={{ width }} aria-label={title}>
-          {header}
-          <div className={s.listBody}>{list}</div>
+      <div
+        className={narrow ? s.narrowPane : s.root}
+        ref={paneRef}
+        onScroll={
+          narrow && !selected
+            ? e => {
+                if (e.target === e.currentTarget) listScroll.current = e.currentTarget.scrollTop;
+              }
+            : undefined
+        }
+      >
+        <section
+          key="list"
+          ref={listRef}
+          className={narrow ? undefined : s.list}
+          style={narrow ? undefined : { width }}
+          hidden={narrow && selected}
+          aria-label={title}
+        >
+          {/* A bar's back bar above already shows the app's name; keep only
+              the list's own actions. */}
+          {narrow && barBack ? listActions && <div className={s.listHeader}>{listActions}</div> : header}
+          <div key="body" className={narrow ? undefined : s.listBody}>{list}</div>
         </section>
-        <section className={s.detail} aria-live="polite">
-          {selected
-            ? detail
-            : empty ?? (
-                <div className={s.empty}>
-                  <FontIcon iconName="TouchPointer" style={{ fontSize: 32 }} aria-hidden />
-                  <span>Select an item from the list.</span>
-                </div>
-              )}
-        </section>
+        {(!narrow || selected) && (
+          <section key="detail" ref={detailRef} className={narrow ? undefined : s.detail} aria-live={narrow ? undefined : 'polite'}>
+            {narrow && !barBack && (
+              <button type="button" className={s.backBar} onClick={() => (shell ? shell.goUp(backTo) : navigate(backTo))}>
+                <FontIcon iconName="ChevronLeft" aria-hidden />
+                {backLabel}
+              </button>
+            )}
+            {selected
+              ? <React.Fragment key="detail">{detail}</React.Fragment>
+              : empty ?? (
+                  <div className={s.empty}>
+                    <FontIcon iconName="TouchPointer" style={{ fontSize: 32 }} aria-hidden />
+                    <span>Select an item from the list.</span>
+                  </div>
+                )}
+          </section>
+        )}
       </div>
     </FullBleed>
   );
